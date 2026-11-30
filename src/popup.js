@@ -56,7 +56,7 @@ const getClassId = async (chrome) => {
 };
 
 
-const fetchClassBlobUrl = async (classId) => {
+const fetchClassInfo = async (classId) => {
         const response = await fetch("https://www.livelox.com/Data/ClassInfo", {
             method: "POST",
             headers: {
@@ -74,7 +74,7 @@ const fetchClassBlobUrl = async (classId) => {
         });
 
     const data = await response.json();
-    return data.general.classBlobUrl;
+    return data.general;
 };
 
 
@@ -118,32 +118,29 @@ const onClick = async (includeGeoreference) => {
         let classBlobUrl = await getClassStorage(chrome, tabId);
 
         if (!classBlobUrl)
-            classBlobUrl = await fetchClassBlobUrl(classId);
+            classBlobUrl = (await fetchClassInfo(classId)).classBlobUrl;
 
         const mapData = await fetchMapInfo(classBlobUrl);
         const eventName = mapData.map.name;
         const mapUrl = mapData.map.images[0].url;
 
         if (includeGeoreference) {
-            const coordinateMapping = mapData.map.georeference?.coordinateMapping;
-            if (!coordinateMapping?.positions?.length || coordinateMapping.positions.length !== coordinateMapping.imagePositions?.length) {
-                throw new Error("This map has no coordinate mapping to export.");
-            }
+            const classInfo = await fetchClassInfo(classId);
+            const bounds = classInfo.class.boundingBox;
+            const center = bounds?.center ?? (bounds && {
+                latitude: (bounds.south + bounds.north) / 2,
+                longitude: (bounds.west + bounds.east) / 2
+            });
+            if (!Number.isFinite(center?.latitude) || !Number.isFinite(center?.longitude))
+                throw new Error("This map has no location data to export.");
 
             const location = {
-                type: "FeatureCollection",
-                features: coordinateMapping.positions.map((position, index) => ({
-                    type: "Feature",
-                    properties: {
-                        map: eventName,
-                        imageX: coordinateMapping.imagePositions[index].x,
-                        imageY: coordinateMapping.imagePositions[index].y
-                    },
-                    geometry: {
-                        type: "Point",
-                        coordinates: [position.longitude, position.latitude]
-                    }
-                }))
+                type: "Feature",
+                properties: { map: eventName },
+                geometry: {
+                    type: "Point",
+                    coordinates: [center.longitude, center.latitude]
+                }
             };
             const locationUrl = `data:application/geo+json;charset=utf-8,${encodeURIComponent(JSON.stringify(location, null, 2))}`;
             download(chrome, locationUrl, `${eventName}.geojson`);
