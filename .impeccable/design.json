@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "title": "Design System: Livelox Map Downloader",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Livelox Signal",
+        "canonical": "#a63f31",
+        "tonalRamp": ["oklch(18% 0.04 30)", "oklch(28% 0.07 30)", "oklch(38% 0.10 30)", "oklch(48% 0.13 30)", "oklch(58% 0.14 30)", "oklch(68% 0.12 30)", "oklch(82% 0.07 30)", "oklch(95% 0.02 30)"]
+      },
+      "neutral-bg": {
+        "role": "neutral",
+        "displayName": "Graphite Shell",
+        "canonical": "#333537",
+        "tonalRamp": ["oklch(15% 0.006 250)", "oklch(25% 0.008 250)", "oklch(35% 0.008 250)", "oklch(45% 0.008 250)", "oklch(55% 0.008 250)", "oklch(65% 0.008 250)", "oklch(80% 0.006 250)", "oklch(95% 0.003 250)"]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Graphite",
+        "canonical": "#3b3d3f",
+        "tonalRamp": ["oklch(15% 0.006 250)", "oklch(25% 0.008 250)", "oklch(35% 0.008 250)", "oklch(45% 0.008 250)", "oklch(55% 0.008 250)", "oklch(65% 0.008 250)", "oklch(80% 0.006 250)", "oklch(95% 0.003 250)"]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Soft White",
+        "canonical": "#f4f3f1",
+        "tonalRamp": ["oklch(15% 0.003 80)", "oklch(25% 0.004 80)", "oklch(35% 0.004 80)", "oklch(45% 0.004 80)", "oklch(55% 0.004 80)", "oklch(65% 0.004 80)", "oklch(80% 0.003 80)", "oklch(95% 0.003 80)"]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Silver",
+        "canonical": "#c6c8c6",
+        "tonalRamp": ["oklch(15% 0.004 150)", "oklch(25% 0.005 150)", "oklch(35% 0.005 150)", "oklch(45% 0.005 150)", "oklch(55% 0.005 150)", "oklch(65% 0.005 150)", "oklch(80% 0.004 150)", "oklch(95% 0.002 150)"]
+      },
+      "border-muted": {
+        "role": "neutral",
+        "displayName": "Divider Graphite",
+        "canonical": "#56595a",
+        "tonalRamp": ["oklch(15% 0.004 210)", "oklch(25% 0.005 210)", "oklch(35% 0.005 210)", "oklch(45% 0.005 210)", "oklch(55% 0.005 210)", "oklch(65% 0.005 210)", "oklch(80% 0.004 210)", "oklch(95% 0.002 210)"]
+      },
+      "control-outline": {
+        "role": "neutral",
+        "displayName": "Field Gray",
+        "canonical": "#999e9c",
+        "tonalRamp": ["oklch(15% 0.005 170)", "oklch(25% 0.007 170)", "oklch(35% 0.008 170)", "oklch(45% 0.009 170)", "oklch(55% 0.009 170)", "oklch(65% 0.008 170)", "oklch(80% 0.006 170)", "oklch(95% 0.003 170)"]
+      }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Popup Title", "purpose": "Primary task heading." },
+      "body": { "displayName": "Action Label", "purpose": "Action button labels." },
+      "helper": { "displayName": "Helper Copy", "purpose": "Explains the GeoJSON center-point inclusion." },
+      "status": { "displayName": "Status Label", "purpose": "Uppercase monospace label for the live feedback area." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "button-state", "value": "160ms ease-out", "purpose": "Button background and pressed-position state changes; disabled for reduced motion." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Map Download",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Leads the action list with the map-only PNG download.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5\"/></svg><span>Download map</span></button>",
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:48px; padding:10px 12px; border:1px solid transparent; border-radius:6px; color:#f4f3f1; background:#a63f31; font:600 15px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; cursor:pointer; transition:background-color 160ms ease-out, transform 160ms ease-out; } .ds-btn-primary svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; } .ds-btn-primary:hover { background:color-mix(in srgb, #a63f31 84%, white); } .ds-btn-primary:focus-visible { outline:2px solid #f4f3f1; outline-offset:3px; } .ds-btn-primary:active { transform:translateY(1px); } @media (prefers-reduced-motion: reduce) { .ds-btn-primary { transition:none; } .ds-btn-primary:active { transform:none; } }"
+    },
+    {
+      "name": "Secondary Download Action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined download action used for map plus GeoJSON and course SVG.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5\"/></svg><span>Download map + GeoJSON</span></button>",
+      "css": ".ds-btn-secondary { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:48px; padding:10px 12px; border:1px solid #999e9c; border-radius:6px; color:#f4f3f1; background:transparent; font:600 15px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; cursor:pointer; transition:background-color 160ms ease-out, transform 160ms ease-out; } .ds-btn-secondary svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; } .ds-btn-secondary:hover { background:color-mix(in srgb, #999e9c 20%, #333537); } .ds-btn-secondary:focus-visible { outline:2px solid #f4f3f1; outline-offset:3px; } .ds-btn-secondary:active { transform:translateY(1px); } @media (prefers-reduced-motion: reduce) { .ds-btn-secondary { transition:none; } .ds-btn-secondary:active { transform:none; } }"
+    },
+    {
+      "name": "Google Maps Location Action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quietly separated action that opens the map center in Google Maps.",
+      "html": "<button class=\"ds-btn-location\" type=\"button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg><span>Open in Google Maps</span><svg class=\"ds-external\" aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M6 18 18 6M7 6h11v11\"/></svg></button>",
+      "css": ".ds-btn-location { display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:44px; padding:10px 6px; border:1px solid transparent; border-radius:6px; color:#f4f3f1; background:transparent; font:600 15px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; cursor:pointer; transition:background-color 160ms ease-out, transform 160ms ease-out; } .ds-btn-location svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; } .ds-btn-location .ds-external { width:16px; height:16px; margin-inline-start:auto; } .ds-btn-location:hover { background:color-mix(in srgb, #999e9c 20%, #333537); } .ds-btn-location:focus-visible { outline:2px solid #f4f3f1; outline-offset:3px; } .ds-btn-location:active { transform:translateY(1px); } @media (prefers-reduced-motion: reduce) { .ds-btn-location { transition:none; } .ds-btn-location:active { transform:none; } }"
+    },
+    {
+      "name": "Live Status Area",
+      "kind": "custom",
+      "description": "Persistent feedback area under the action list.",
+      "html": "<section class=\"ds-status\" role=\"status\"><span class=\"ds-status-label\">Status</span><p>Open a Livelox class to get started.</p></section>",
+      "css": ".ds-status { padding:14px 22px 16px; border-top:1px solid #56595a; background:#3b3d3f; color:#f4f3f1; } .ds-status-label { display:flex; align-items:center; gap:8px; color:#c6c8c6; font:600 11px/1.5 ui-monospace, monospace; letter-spacing:0.1em; text-transform:uppercase; } .ds-status-label::before { width:7px; height:7px; border-radius:50%; background:#999e9c; content:''; } .ds-status p { min-height:2.8em; margin:4px 0 0; font:400 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-wrap:anywhere; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Control Flag Signal",
+    "overview": "The popup is a compact, precise instrument for orienteers working from a Livelox class page. Graphite frames the task, white keeps labels clear, and a restrained red-orange accent points to the primary map download. The small orange-and-white split mark carries the Livelox identity beside the name; it is an identity mark rather than a control shape.\n\nThe conventional vertical popup layout keeps four actions easy to scan: download the map as PNG, download the map with its center as GeoJSON, download the course as SVG, or open the map center in Google Maps. A live status area remains visible below the actions to explain readiness and results.",
+    "keyCharacteristics": [
+      "Compact, direct Chrome popup hierarchy.",
+      "Graphite surfaces and white copy with one red-orange action accent.",
+      "Familiar buttons, thin dividers, and persistent status feedback."
+    ],
+    "rules": [
+      { "name": "The Single Signal Rule", "body": "Keep red-orange reserved for the leading map download action and its state treatment; secondary actions remain transparent and outlined.", "section": "colors" }
+    ],
+    "dos": [
+      "Do preserve all four actions and their order: map PNG, map plus GeoJSON, course SVG, and Google Maps.",
+      "Do keep the map-only action visually primary and explain the center-point data in helper text for the GeoJSON action.",
+      "Do keep live feedback visible beneath the action group.",
+      "Do use the split mark as a brand detail beside the product name."
+    ],
+    "donts": [
+      "Don't add class names, coordinates, map previews, or claims about the active page that the popup does not know.",
+      "Don't make the secondary actions compete with the red-orange primary action.",
+      "Don't turn the split-square identity mark into a control shape."
+    ]
+  }
+}
