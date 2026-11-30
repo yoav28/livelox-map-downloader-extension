@@ -69,10 +69,13 @@ const fetchClassInfo = async (classId) => {
                 courseIds: [],
                 relayLegs: [],
                 relayLegGroupIds: [],
-                classIds: [parseInt(classId)]
+                classIds: [parseInt(classId)],
+                useCache: null,
+                hash: `/${classId}/Please, play fair and respect our User Agreement. Scraping and reverse engineering are not permitted.`
             })
         });
 
+    if (!response.ok) throw new Error(`Livelox class info request failed (${response.status}).`);
     const data = await response.json();
     return data.general;
 };
@@ -116,16 +119,18 @@ const onClick = async (includeGeoreference) => {
 
         const {classId, tabId} = await getClassId(chrome);
         let classBlobUrl = await getClassStorage(chrome, tabId);
+        let classInfo;
 
+        if (!classBlobUrl || includeGeoreference)
+            classInfo = await fetchClassInfo(classId);
         if (!classBlobUrl)
-            classBlobUrl = (await fetchClassInfo(classId)).classBlobUrl;
+            classBlobUrl = classInfo.classBlobUrl;
 
         const mapData = await fetchMapInfo(classBlobUrl);
         const eventName = mapData.map.name;
         const mapUrl = mapData.map.images[0].url;
 
         if (includeGeoreference) {
-            const classInfo = await fetchClassInfo(classId);
             const bounds = classInfo.class.boundingBox;
             const center = bounds?.center ?? (bounds && {
                 latitude: (bounds.south + bounds.north) / 2,
