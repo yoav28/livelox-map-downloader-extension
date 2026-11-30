@@ -1,10 +1,19 @@
 
 const initializePopup = () => {
     const download = document.getElementById("download");
+    const downloadGeoreferenced = document.getElementById("download-georeferenced");
 
-    download.addEventListener("click", () => {
+    download.addEventListener("click", async () => {
         try {
-            onClick();
+            await onClick(false);
+        } catch (error) {
+            log(`Error during download: ${error.message}`);
+        }
+    });
+
+    downloadGeoreferenced.addEventListener("click", async () => {
+        try {
+            await onClick(true);
         } catch (error) {
             log(`Error during download: ${error.message}`);
         }
@@ -99,7 +108,7 @@ const getClassStorage = async (chrome, tabId) => {
 }
 
 
-const onClick = async () => {
+const onClick = async (includeGeoreference) => {
     log("Starting download process...");
 
     try {
@@ -114,6 +123,31 @@ const onClick = async () => {
         const mapData = await fetchMapInfo(classBlobUrl);
         const eventName = mapData.map.name;
         const mapUrl = mapData.map.images[0].url;
+
+        if (includeGeoreference) {
+            const coordinateMapping = mapData.map.georeference?.coordinateMapping;
+            if (!coordinateMapping?.positions?.length || coordinateMapping.positions.length !== coordinateMapping.imagePositions?.length) {
+                throw new Error("This map has no coordinate mapping to export.");
+            }
+
+            const location = {
+                type: "FeatureCollection",
+                features: coordinateMapping.positions.map((position, index) => ({
+                    type: "Feature",
+                    properties: {
+                        map: eventName,
+                        imageX: coordinateMapping.imagePositions[index].x,
+                        imageY: coordinateMapping.imagePositions[index].y
+                    },
+                    geometry: {
+                        type: "Point",
+                        coordinates: [position.longitude, position.latitude]
+                    }
+                }))
+            };
+            const locationUrl = `data:application/geo+json;charset=utf-8,${encodeURIComponent(JSON.stringify(location, null, 2))}`;
+            download(chrome, locationUrl, `${eventName}.geojson`);
+        }
 
         log("Download initiated.");
         download(chrome, mapUrl, `${eventName}.png`);
