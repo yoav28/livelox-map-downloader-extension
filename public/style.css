@@ -1,27 +1,196 @@
+:root {
+    color-scheme: dark;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #f4f3f1;
+    background: #333537;
+    --shell: #333537;
+    --paper: #f4f3f1;
+    --signal: #a63f31;
+    --field: #999e9c;
+    --line: #56595a;
+    --soft: #c6c8c6;
+}
+
+* {
+    box-sizing: border-box;
+}
 
 body {
-    width: 200px;
-    background: #eee;
-    font-family: Arial, sans-serif;
+    width: 420px;
+    margin: 0;
+    background: var(--shell);
+}
+
+main {
+    width: 100%;
+    max-height: 560px;
+    overflow: auto;
+    background: var(--shell);
+    scrollbar-color: var(--field) var(--shell);
+    scrollbar-width: thin;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-inline: 22px;
+    padding-block: 17px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.brand img {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.actions {
+    padding: 22px 22px 16px;
 }
 
 h1 {
-    color: #333;
-    font-size: 16px;
-    font-weight: 500;
-    text-align: center;
+    margin: 0 0 22px;
+    font-size: 30px;
+    font-weight: 650;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
 }
 
 button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     width: 100%;
-    border: none;
-    color: white;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: inherit;
     font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
     cursor: pointer;
-    margin-block: 5px;
+    transition: background-color 160ms ease-out, transform 160ms ease-out;
+}
+
+button svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: 3px;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.primary {
+    color: var(--paper);
+    background: var(--signal);
+}
+
+.secondary {
+    margin-top: 10px;
+    color: var(--paper);
+    background: transparent;
+    border-color: var(--field);
+}
+
+.helper {
+    margin: 8px 0 20px;
+    color: var(--soft);
+    font-size: 13px;
+    line-height: 1.5;
     text-align: center;
-    border-radius: 5px;
-    padding-block: 6px;
-    background: #4CAF50;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.location-row {
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+}
+
+.location {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding-inline: 6px;
+    color: var(--paper);
+    background: transparent;
+}
+
+.location .external {
+    width: 16px;
+    height: 16px;
+    margin-inline-start: auto;
+}
+
+footer {
+    padding: 14px 22px 16px;
+    border-top: 1px solid var(--line);
+    background: #3b3d3f;
+}
+
+.status-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--soft);
+    font: 600 11px/1.5 ui-monospace, monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.status-label::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--field);
+    content: "";
+}
+
+#log {
+    min-height: 2.8em;
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+    .primary:hover {
+        background: color-mix(in srgb, var(--signal) 84%, white);
+    }
+
+    .secondary:hover,
+    .location:hover {
+        background: color-mix(in srgb, var(--field) 20%, var(--shell));
+    }
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button {
+        transition: none;
+    }
+
+    button:active {
+        transform: none;
+    }
 }
