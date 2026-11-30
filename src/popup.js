@@ -146,12 +146,9 @@ const getProjectionMatrix = (projection) => {
 };
 
 
-const getProjectedPosition = (courseControl) => {
-    const control = courseControl?.control ?? courseControl;
-    const position = control?.projectedPosition;
-    if (!Number.isFinite(Number(position?.x)) || !Number.isFinite(Number(position?.y))) return null;
-    return {x: Number(position.x), y: Number(position.y)};
-};
+const getPosition = (position) => Number.isFinite(Number(position?.x)) && Number.isFinite(Number(position?.y))
+    ? {x: Number(position.x), y: Number(position.y)}
+    : null;
 
 
 const escapeXml = (value) => String(value).replace(/[<>&"']/g, (character) => ({
@@ -162,51 +159,117 @@ const escapeXml = (value) => String(value).replace(/[<>&"']/g, (character) => ({
 const createCourseSvg = (mapData, course) => {
     const image = mapData.map?.images?.[0];
     const matrix = getProjectionMatrix(image?.projection);
-    if (!matrix || matrix.some((value) => !Number.isFinite(value)))
-        throw new Error("This map does not provide a supported image projection.");
-
-    const [a, b, c, d, e, f] = matrix;
-    const points = (course.controls ?? []).map((item) => {
+    const defaultProjection = image?.defaultProjection ?? mapData.map?.defaultProjection;
+    const defaultMatrix = defaultProjection?.matrix;
+    const resolution = Number(mapData.map?.resolution);
+    const mapScale = Number(mapData.map?.mapScale ?? image?.mapScale ?? mapData.map?.scale);
+    const matrixResolution = matrix?.length === 6 ? (Math.hypot(matrix[0], matrix[1]) + Math.hypot(matrix[2], matrix[3])) / 2 : NaN;
+    const defaultMatrixResolution = defaultMatrix?.length >= 2 ? (Math.hypot(Number(defaultMatrix[0]?.[0]), Number(defaultMatrix[1]?.[0])) + Math.hypot(Number(defaultMatrix[0]?.[1]), Number(defaultMatrix[1]?.[1]))) / 2 : NaN;
+    const pixelsPerTerrainMeter = Number.isFinite(resolution) && resolution > 0 ? resolution
+        : Number.isFinite(matrixResolution) && matrixResolution > 0 ? matrixResolution
+        : Number.isFinite(defaultMatrixResolution) && defaultMatrixResolution > 0 ? defaultMatrixResolution
+        : NaN;
+    const geoProject = (position) => {
+        if (!defaultMatrix || !Number.isFinite(Number(position?.latitude)) || !Number.isFinite(Number(position?.longitude))) return null;
+        const origin = defaultProjection.origin;
+        if (!Number.isFinite(Number(origin?.latitude)) || !Number.isFinite(Number(origin?.longitude))) return null;
+        const earthRadius = 6378137;
+        const east = (Number(position.longitude) - Number(origin.longitude)) * Math.PI / 180 * earthRadius * Math.cos(Number(origin.latitude) * Math.PI / 180);
+        const north = (Number(position.latitude) - Number(origin.latitude)) * Math.PI / 180 * earthRadius;
+        const m = defaultMatrix;
+        const x = Number(m[0]?.[0]) * east + Number(m[0]?.[1]) * north + Number(m[0]?.[2]);
+        const y = Number(m[1]?.[0]) * east + Number(m[1]?.[1]) * north + Number(m[1]?.[2]);
+        return Number.isFinite(x) && Number.isFinite(y) ? {x, y} : null;
+    };
+    const affineProject = (position) => {
+        const point = getPosition(position);
+        if (!matrix || !point || matrix.some((value) => !Number.isFinite(value))) return null;
+        const [a, b, c, d, e, f] = matrix;
+        return {x: a * point.x + c * point.y + e, y: b * point.x + d * point.y + f};
+    };
+    const controls = course.controls ?? [];
+    const anchor = controls.map((item) => {
         const control = item?.control ?? item;
-        const position = getProjectedPosition(item);
+        const mapPosition = getPosition(control?.mapPosition ?? item?.mapPosition);
+        const imagePosition = geoProject(control?.position ?? item?.position);
+        return mapPosition && imagePosition ? {mapPosition, imagePosition} : null;
+    }).find(Boolean);
+    const mapPositionScale = pixelsPerTerrainMeter * mapScale;
+    const mapProject = (position) => {
+        const point = getPosition(position);
+        if (!point || !Number.isFinite(mapPositionScale) || mapPositionScale <= 0) return null;
+        return {
+            x: point.x * mapPositionScale + (anchor ? anchor.imagePosition.x - anchor.mapPosition.x * mapPositionScale : 0),
+            y: -point.y * mapPositionScale + (anchor ? anchor.imagePosition.y + anchor.mapPosition.y * mapPositionScale : 0)
+        };
+    };
+    const projectControlPosition = (control, item) => affineProject(control?.projectedPosition ?? item?.projectedPosition)
+        ?? geoProject(control?.position ?? item?.position)
+        ?? mapProject(control?.mapPosition ?? item?.mapPosition);
+    const projectLabelPosition = (item) => affineProject(item?.controlNumberProjectedPosition)
+        ?? geoProject(item?.controlNumberPosition)
+        ?? mapProject(item?.mapControlNumberPosition);
+    const projectConnectionPoint = (point, type) => type === "projectedConnectionLines"
+        ? affineProject(point)
+        : type === "connectionLines" ? geoProject(point) : mapProject(point);
+    const points = controls.map((item) => {
+        const control = item?.control ?? item;
+        const position = projectControlPosition(control, item);
         if (!position) return null;
         return {
-            x: a * position.x + c * position.y + e,
-            y: b * position.x + d * position.y + f,
+            ...position,
             control,
-            label: control.controlNumber ?? control.number ?? item.controlNumber ?? item.number ?? control.code ?? item.code ?? ""
+            item,
+            labelPosition: projectLabelPosition(item),
+            label: item.controlNumber ?? item.number ?? control.controlNumber ?? control.number ?? control.code ?? item.code ?? ""
         };
     }).filter(Boolean);
-    if (points.length < 2) throw new Error("This course has too few projected control positions.");
+    if (points.length < 2) throw new Error("This course has too few positions the map can project.");
 
-    const pixelsPerMeter = (Math.hypot(a, b) + Math.hypot(c, d)) / 2;
-    const mapScale = Number(image.mapScale ?? mapData.map.mapScale ?? mapData.map.scale ?? 4000);
-    const millimeter = pixelsPerMeter * mapScale / 1000;
-    const radius = 3 * millimeter;
-    const lineWidth = 0.35 * millimeter;
+    const fallbackMillimeter = Number.isFinite(pixelsPerTerrainMeter) && Number.isFinite(mapScale) ? pixelsPerTerrainMeter * mapScale / 1000 : 10;
+    const fallbackRadius = 3 * fallbackMillimeter;
+    const lineWidth = Number.isFinite(Number(course.controlConnectionLineWidth)) && Number.isFinite(pixelsPerTerrainMeter)
+        ? Number(course.controlConnectionLineWidth) * pixelsPerTerrainMeter
+        : 0.35 * fallbackMillimeter;
+    const getRadius = (point) => {
+        const symbolSize = Number(point.control.symbolSize);
+        if (!Number.isFinite(symbolSize) || !Number.isFinite(pixelsPerTerrainMeter)) return fallbackRadius;
+        if (Number(point.control.type) === 0) return symbolSize * pixelsPerTerrainMeter / (3 * Math.sqrt(3));
+        return symbolSize * pixelsPerTerrainMeter;
+    };
     const kind = (point) => String(point.control.type ?? "").toLowerCase();
-    const isStart = (point, index) => kind(point).includes("start") || /^(sta\w*|s)$/i.test(String(point.control.code ?? "")) || index === 0;
-    const isFinish = (point, index) => kind(point).includes("finish") || /^(fin|f)$/i.test(String(point.control.code ?? "")) || index === points.length - 1;
+    const isStart = (point, index) => kind(point).includes("start") || Number(point.control.type) === 0 || /^(sta\w*|s)$/i.test(String(point.control.code ?? "")) || index === 0;
+    const isFinish = (point, index) => kind(point).includes("finish") || Number(point.control.type) === 2 || /^(fin\w*|f)$/i.test(String(point.control.code ?? "")) || index === points.length - 1;
     const extentWidth = Number(image.width ?? image.pixelWidth ?? image.imageWidth ?? mapData.map.width);
     const extentHeight = Number(image.height ?? image.pixelHeight ?? image.imageHeight ?? mapData.map.height);
     const hasCanvas = Number.isFinite(extentWidth) && extentWidth > 0 && Number.isFinite(extentHeight) && extentHeight > 0;
-    const minX = Math.min(...points.map(({x}) => x)) - radius * 3;
-    const minY = Math.min(...points.map(({y}) => y)) - radius * 3;
-    const maxX = Math.max(...points.map(({x}) => x)) + radius * 3;
-    const maxY = Math.max(...points.map(({y}) => y)) + radius * 3;
+    const maxRadius = Math.max(...points.map(getRadius));
+    const minX = Math.min(...points.map(({x}) => x)) - maxRadius * 3;
+    const minY = Math.min(...points.map(({y}) => y)) - maxRadius * 3;
+    const maxX = Math.max(...points.map(({x}) => x)) + maxRadius * 3;
+    const maxY = Math.max(...points.map(({y}) => y)) + maxRadius * 3;
     const viewBox = hasCanvas ? `0 0 ${extentWidth} ${extentHeight}` : `${minX} ${minY} ${maxX - minX} ${maxY - minY}`;
     const color = "#d000a5";
     const segments = points.slice(0, -1).map((point, index) => {
         const next = points[index + 1];
+        const lineType = ["projectedConnectionLines", "connectionLines", "mapConnectionLines"].find((type) => Array.isArray(point.item[type]) && point.item[type].length);
+        if (lineType) return point.item[lineType].map((line) => {
+            const start = projectConnectionPoint(line.start, lineType);
+            const end = projectConnectionPoint(line.end, lineType);
+            return start && end ? `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}"/>` : "";
+        }).join("");
         const dx = next.x - point.x;
         const dy = next.y - point.y;
         const length = Math.hypot(dx, dy);
         if (!length) return "";
+        const radius = getRadius(point);
+        const nextRadius = getRadius(next);
         const startTrim = isStart(point, index) ? 0 : radius;
-        const endTrim = isFinish(next, index + 1) ? radius * 2 : radius;
+        const endTrim = isFinish(next, index + 1) ? nextRadius * 2 : nextRadius;
         return `<line x1="${point.x + dx / length * startTrim}" y1="${point.y + dy / length * startTrim}" x2="${next.x - dx / length * endTrim}" y2="${next.y - dy / length * endTrim}"/>`;
     }).join("");
     const symbols = points.map((point, index) => {
+        const radius = getRadius(point);
         if (isStart(point, index)) {
             const next = points[index + 1] ?? point;
             const angle = Math.atan2(next.y - point.y, next.x - point.x);
@@ -224,9 +287,10 @@ const createCourseSvg = (mapData, course) => {
         const normalLength = Math.hypot(nx, ny) || 1;
         nx /= normalLength;
         ny /= normalLength;
-        const labelX = point.x + nx * radius * 1.8;
-        const labelY = point.y + ny * radius * 1.8;
-        return `<circle cx="${point.x}" cy="${point.y}" r="${radius}"/><text x="${labelX}" y="${labelY}" font-size="${radius * 0.8}" fill="${color}" stroke="white" stroke-width="${lineWidth * 0.8}" paint-order="stroke" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle">${escapeXml(point.label)}</text>`;
+        const labelX = point.labelPosition?.x ?? point.x + nx * radius * 1.8;
+        const labelY = point.labelPosition?.y ?? point.y + ny * radius * 1.8;
+        const labelSize = radius * (Number(course.controlNumberSizeFactor) || 0.8);
+        return `<circle cx="${point.x}" cy="${point.y}" r="${radius}"/><text x="${labelX}" y="${labelY}" font-size="${labelSize}" fill="${color}" stroke="white" stroke-width="${lineWidth * 0.8}" paint-order="stroke" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" dominant-baseline="central">${escapeXml(point.label)}</text>`;
     }).join("");
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><g fill="none" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round">${segments}${symbols}</g></svg>`;
@@ -242,7 +306,8 @@ const downloadCourse = async () => {
     if (!classBlobUrl) throw new Error("Could not find this class's course data.");
 
     const mapData = await fetchMapInfo(classBlobUrl);
-    const course = mapData.courses?.[0];
+    const courses = mapData.courses ?? [];
+    const course = courses.find((item) => item.classes?.some((entry) => Number(entry.id) === Number(classId))) ?? courses[0];
     if (!course) throw new Error("No course data was found for this class.");
     const courseImage = [...(course.courseImages ?? []), ...(mapData.courseImages ?? [])]
         .find((item) => /\.svgz?(?:$|[?#])/i.test(`${item.url ?? ""} ${item.fileName ?? ""}`));
