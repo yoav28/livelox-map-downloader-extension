@@ -88,7 +88,7 @@
       "name": "Live Status Area",
       "kind": "custom",
       "description": "Persistent feedback area under the action list.",
-      "html": "<section class=\"ds-status\" role=\"status\"><span class=\"ds-status-label\">Status</span><p>Open a Livelox class to get started.</p></section>",
+      "html": "<section class=\"ds-status\" role=\"status\"><span class=\"ds-status-label\">Status</span><p>Choose an action above to begin.</p></section>",
       "css": ".ds-status { padding:14px 22px 16px; border-top:1px solid #56595a; background:#3b3d3f; color:#f4f3f1; } .ds-status-label { display:flex; align-items:center; gap:8px; color:#c6c8c6; font:600 11px/1.5 ui-monospace, monospace; letter-spacing:0.1em; text-transform:uppercase; } .ds-status-label::before { width:7px; height:7px; border-radius:50%; background:#999e9c; content:''; } .ds-status p { min-height:2.8em; margin:4px 0 0; font:400 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-wrap:anywhere; }"
     }
   ],
