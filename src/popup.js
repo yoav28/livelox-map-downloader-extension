@@ -156,6 +156,39 @@ const escapeXml = (value) => String(value).replace(/[<>&"']/g, (character) => ({
 }[character]));
 
 
+const createControlCircle = (point, radius) => {
+    const gaps = (point.control.circleGaps ?? []).filter((gap) => Number.isFinite(Number(gap.startAngle)) && Number(gap.distance) > 0);
+    if (!gaps.length) return `<circle cx="${point.x}" cy="${point.y}" r="${radius}"/>`;
+
+    const fullCircle = Math.PI * 2;
+    const intervals = gaps.flatMap(({startAngle, distance}) => {
+        const start = ((Number(startAngle) % fullCircle) + fullCircle) % fullCircle;
+        const length = Math.min(Number(distance), fullCircle);
+        const end = start + length;
+        return end <= fullCircle ? [[start, end]] : [[start, fullCircle], [0, end - fullCircle]];
+    }).sort((left, right) => left[0] - right[0]);
+    const merged = intervals.reduce((result, interval) => {
+        const previous = result[result.length - 1];
+        if (previous && interval[0] <= previous[1]) previous[1] = Math.max(previous[1], interval[1]);
+        else result.push(interval);
+        return result;
+    }, []);
+    if (merged.length === 1 && merged[0][0] === 0 && merged[0][1] >= fullCircle) return "";
+
+    const arcs = merged.map((interval, index) => {
+        const start = interval[1];
+        const end = merged[(index + 1) % merged.length][0] + (index === merged.length - 1 ? fullCircle : 0);
+        const span = end - start;
+        const startX = point.x + Math.cos(start) * radius;
+        const startY = point.y - Math.sin(start) * radius;
+        const endX = point.x + Math.cos(end) * radius;
+        const endY = point.y - Math.sin(end) * radius;
+        return `M${startX} ${startY}A${radius} ${radius} 0 ${span > Math.PI ? 1 : 0} 0 ${endX} ${endY}`;
+    }).join("");
+    return `<path d="${arcs}"/>`;
+};
+
+
 const createCourseSvg = (mapData, course) => {
     const image = mapData.map?.images?.[0];
     const matrix = getProjectionMatrix(image?.projection);
@@ -240,16 +273,13 @@ const createCourseSvg = (mapData, course) => {
     const kind = (point) => String(point.control.type ?? "").toLowerCase();
     const isStart = (point, index) => kind(point).includes("start") || Number(point.control.type) === 0 || /^(sta\w*|s)$/i.test(String(point.control.code ?? "")) || index === 0;
     const isFinish = (point, index) => kind(point).includes("finish") || Number(point.control.type) === 2 || /^(fin\w*|f)$/i.test(String(point.control.code ?? "")) || index === points.length - 1;
-    const extentWidth = Number(image.width ?? image.pixelWidth ?? image.imageWidth ?? mapData.map.width);
-    const extentHeight = Number(image.height ?? image.pixelHeight ?? image.imageHeight ?? mapData.map.height);
-    const hasCanvas = Number.isFinite(extentWidth) && extentWidth > 0 && Number.isFinite(extentHeight) && extentHeight > 0;
     const maxRadius = Math.max(...points.map(getRadius));
     const minX = Math.min(...points.map(({x}) => x)) - maxRadius * 3;
     const minY = Math.min(...points.map(({y}) => y)) - maxRadius * 3;
     const maxX = Math.max(...points.map(({x}) => x)) + maxRadius * 3;
     const maxY = Math.max(...points.map(({y}) => y)) + maxRadius * 3;
-    const viewBox = hasCanvas ? `0 0 ${extentWidth} ${extentHeight}` : `${minX} ${minY} ${maxX - minX} ${maxY - minY}`;
-    const color = "#d000a5";
+    const viewBox = `${minX} ${minY} ${maxX - minX} ${maxY - minY}`;
+    const color = "#8e33ff";
     const segments = points.slice(0, -1).map((point, index) => {
         const next = points[index + 1];
         const lineType = ["projectedConnectionLines", "connectionLines", "mapConnectionLines"].find((type) => Array.isArray(point.item[type]) && point.item[type].length);
@@ -273,7 +303,7 @@ const createCourseSvg = (mapData, course) => {
         if (isStart(point, index)) {
             const next = points[index + 1] ?? point;
             const angle = Math.atan2(next.y - point.y, next.x - point.x);
-            const vertices = [angle, angle + 2.5, angle - 2.5].map((direction) =>
+            const vertices = [angle, angle + Math.PI * 2 / 3, angle - Math.PI * 2 / 3].map((direction) =>
                 `${point.x + Math.cos(direction) * radius},${point.y + Math.sin(direction) * radius}`
             ).join(" ");
             return `<polygon points="${vertices}"/>`;
@@ -289,11 +319,11 @@ const createCourseSvg = (mapData, course) => {
         ny /= normalLength;
         const labelX = point.labelPosition?.x ?? point.x + nx * radius * 1.8;
         const labelY = point.labelPosition?.y ?? point.y + ny * radius * 1.8;
-        const labelSize = radius * (Number(course.controlNumberSizeFactor) || 0.8);
-        return `<circle cx="${point.x}" cy="${point.y}" r="${radius}"/><text x="${labelX}" y="${labelY}" font-size="${labelSize}" fill="${color}" stroke="white" stroke-width="${lineWidth * 0.8}" paint-order="stroke" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" dominant-baseline="central">${escapeXml(point.label)}</text>`;
+        const labelSize = radius * Math.max(0.8, (Number(course.controlNumberSizeFactor) || 0.4) * 2);
+        return `${createControlCircle(point, radius)}<text x="${labelX}" y="${labelY}" font-size="${labelSize}" fill="${color}" stroke="white" stroke-width="${lineWidth * 0.8}" paint-order="stroke" font-family="Arial,sans-serif" font-weight="400" text-anchor="middle" dominant-baseline="central">${escapeXml(point.label)}</text>`;
     }).join("");
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><g fill="none" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round">${segments}${symbols}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${maxX - minX}" height="${maxY - minY}" viewBox="${viewBox}"><g fill="none" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round">${segments}${symbols}</g></svg>`;
 };
 
 
