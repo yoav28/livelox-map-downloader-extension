@@ -2,6 +2,7 @@
 const initializePopup = () => {
     const download = document.getElementById("download");
     const downloadGeoreferenced = document.getElementById("download-georeferenced");
+    const openLocation = document.getElementById("open-location");
 
     download.addEventListener("click", async () => {
         try {
@@ -16,6 +17,14 @@ const initializePopup = () => {
             await onClick(true);
         } catch (error) {
             log(`Error during download: ${error.message}`);
+        }
+    });
+
+    openLocation.addEventListener("click", async () => {
+        try {
+            await openMapLocation();
+        } catch (error) {
+            log(`Error opening location: ${error.message}`);
         }
     });
 };
@@ -87,6 +96,29 @@ const fetchMapInfo = async (blobUrl) => {
 };
 
 
+const getLocationCenter = (bounds) => bounds?.center ?? (bounds && {
+    latitude: (bounds.south + bounds.north) / 2,
+    longitude: (bounds.west + bounds.east) / 2
+});
+
+
+const openMapLocation = async () => {
+    log("Opening map location...");
+    const chrome = window.chrome || window.browser;
+    const {classId} = await getClassId(chrome);
+    const classInfo = await fetchClassInfo(classId);
+    const center = getLocationCenter(classInfo.class.boundingBox);
+    if (!Number.isFinite(center?.latitude) || !Number.isFinite(center?.longitude))
+        throw new Error("This map has no location data.");
+
+    const url = new URL("https://www.google.com/maps/search/");
+    url.searchParams.set("api", "1");
+    url.searchParams.set("query", `${center.latitude},${center.longitude}`);
+    chrome.tabs.create({url: url.toString()});
+    log("Opened map location in Google Maps.");
+};
+
+
 const download = (chrome, url, filename) => {
     chrome.downloads.download({url, filename, conflictAction: "uniquify"}, (downloadId) => {
         if (chrome.runtime.lastError) return log(`Download failed: ${chrome.runtime.lastError.message}`);
@@ -131,11 +163,7 @@ const onClick = async (includeGeoreference) => {
         const mapUrl = mapData.map.images[0].url;
 
         if (includeGeoreference) {
-            const bounds = classInfo.class.boundingBox;
-            const center = bounds?.center ?? (bounds && {
-                latitude: (bounds.south + bounds.north) / 2,
-                longitude: (bounds.west + bounds.east) / 2
-            });
+            const center = getLocationCenter(classInfo.class.boundingBox);
             if (!Number.isFinite(center?.latitude) || !Number.isFinite(center?.longitude))
                 throw new Error("This map has no location data to export.");
 
