@@ -1,17 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Livelox Map Downloader",
-  "description": "A simple Chrome extension to download any map from Livelox.",
-  "version": "1.0.0",
-  "permissions": [
-    "storage",
-    "downloads",
-    "webRequest"
-  ],
-  "host_permissions": [
-    "https://www.livelox.com/Viewer/*",
-    "https://livelox.blob.core.windows.net/*"
-  ],
+  "description": "Map and course downloads have been removed at the request of Livelox.",
+  "version": "1.1.0",
   "action": {
     "default_popup": "public/index.html",
     "default_icon": {
@@ -24,8 +15,5 @@
     "16": "public/assets/icon16.png",
     "48": "public/assets/icon48.png",
     "128": "public/assets/icon128.png"
-  },
-  "background": {
-    "service_worker": "src/index.js"
   }
 }
